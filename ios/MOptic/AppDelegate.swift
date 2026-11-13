@@ -4,12 +4,25 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 
+/**
+ The app uses the UIScene life cycle. Apps built with the iOS 27 SDK (Xcode 27)
+ that don't are refused at launch on iOS 27 ("UIScene life cycle is required for
+ apps built with this SDK") — an immediate SIGTRAP before the first frame.
+
+ So the app delegate only builds the React Native factory; the window is created
+ per scene in `SceneDelegate`, which starts React Native in it. The scene is
+ declared in Info.plist under `UIApplicationSceneManifest`.
+ */
 @main
 class AppDelegate: ExpoAppDelegate {
+  /// Set by `SceneDelegate` once the scene connects. Kept here because some
+  /// libraries still look the window up through the app delegate.
   var window: UIWindow?
 
   var reactNativeDelegate: ReactNativeDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
+  /// Handed to React Native when the scene starts it.
+  private(set) var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
 
   override func application(
     _ application: UIApplication,
@@ -22,20 +35,47 @@ class AppDelegate: ExpoAppDelegate {
 
     reactNativeDelegate = delegate
     reactNativeFactory = factory
+    self.launchOptions = launchOptions
 
-    window = UIWindow(frame: UIScreen.main.bounds)
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
 
-    factory.startReactNative(
+  /// Starts React Native in `window`. Called by `SceneDelegate`.
+  func startReactNative(in window: UIWindow) {
+    self.window = window
+    reactNativeFactory?.startReactNative(
       withModuleName: "MOptic",
       in: window,
       launchOptions: launchOptions
     )
+    ScreenGuard.shared.protect(window: window)
+  }
+}
 
-    if let window = window {
-      ScreenGuard.shared.protect(window: window)
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene,
+          let appDelegate = UIApplication.shared.delegate as? AppDelegate
+    else { return }
+
+    // The app runs in a single window. If iOS ever reconnects a scene, React
+    // Native is already running there; don't start it a second time.
+    if let existing = appDelegate.window {
+      existing.windowScene = windowScene
+      window = existing
+      existing.makeKeyAndVisible()
+      return
     }
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let window = UIWindow(windowScene: windowScene)
+    self.window = window
+    appDelegate.startReactNative(in: window)
   }
 }
 
