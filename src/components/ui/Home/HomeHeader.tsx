@@ -69,7 +69,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({ signinLabel }) => {
           accessibilityLabel={t('Rating.entry_title')}
           hitSlop={6}
         >
-          <Ionicons name="qr-code-outline" size={20} color={Colors.primary} />
+          <Ionicons name="scan-outline" size={20} color={Colors.primary} />
         </TouchableOpacity>
 
         {user ? (

@@ -52,7 +52,9 @@ import { useTranslation } from 'react-i18next';
 import AppText from '../components/AppText';
 import AppImage from '../components/AppImage';
 import PriceTag from '../components/ui/PriceTag';
+import DiscountBadge from '../components/ui/DiscountBadge';
 import { productPricing } from '../utils/salePrice';
+import { usePriceVisible } from '../utils/priceGate';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -157,6 +159,7 @@ const HomeScreen: React.FC = () => {
   useBlockScreenCapture();
   const navigation = useNavigation<GlassScreenNav>();
   const { t } = useTranslation();
+  const priceVisible = usePriceVisible();
 
   const { data, loading, refreshing, error, onRefresh } = useHome();
   // The latest announcement, shown once per device (see AnnouncementPopup).
@@ -279,28 +282,61 @@ const HomeScreen: React.FC = () => {
                     {item.name}
                   </AppText>
 
-                  <View style={styles.bsFooter}>
-                    <PriceTag
-                      pricing={productPricing(item)}
-                      priceStyle={styles.bsPrice}
-                      style={styles.bsPriceTag}
-                    />
+                  {(() => {
+                    const pricing = productPricing(item);
+                    const tryOn = (
+                      <TouchableOpacity
+                        style={styles.tryOnBtn}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons
+                          name="glasses-outline"
+                          size={11}
+                          color={Colors.white}
+                        />
 
-                    <TouchableOpacity
-                      style={styles.tryOnBtn}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons
-                        name="glasses-outline"
-                        size={11}
-                        color={Colors.white}
-                      />
+                        <AppText style={styles.tryOnText}>
+                          {t('homeTryOn')}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
 
-                      <AppText style={styles.tryOnText}>
-                        {t('homeTryOn')}
-                      </AppText>
-                    </TouchableOpacity>
-                  </View>
+                    // Signed in: price and Try On share a row.
+                    if (priceVisible) {
+                      return (
+                        <View style={styles.bsFooter}>
+                          <PriceTag
+                            pricing={pricing}
+                            priceStyle={styles.bsPrice}
+                            style={styles.bsPriceTag}
+                          />
+                          {tryOn}
+                        </View>
+                      );
+                    }
+
+                    // Signed out: "Log in to see price" is too long to share
+                    // the row with Try On (it was cut to "Log in to s…"), so
+                    // it gets its own line and the sale badge moves down.
+                    return (
+                      <>
+                        <PriceTag
+                          pricing={pricing}
+                          priceStyle={styles.bsPrice}
+                          style={styles.bsLockedPrice}
+                          hideDiscount
+                        />
+                        <View style={styles.bsFooter}>
+                          <DiscountBadge
+                            percent={pricing.discountPercentage}
+                            size="sm"
+                          />
+                          <View style={styles.bsSpacer} />
+                          {tryOn}
+                        </View>
+                      </>
+                    );
+                  })()}
                 </View>
               </GlassView>
             </TouchableOpacity>
@@ -477,6 +513,8 @@ const styles = StyleSheet.create({
   // Shares the row with Try On, so a sale wraps under the price instead of
   // pushing the button out.
   bsPriceTag: { flex: 1, marginRight: 6 },
+  bsLockedPrice: { marginTop: 4 },
+  bsSpacer: { flex: 1 },
   tryOnBtn: {
     flexDirection: 'row',
     alignItems: 'center',
