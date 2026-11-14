@@ -24,6 +24,8 @@ import GlassesListScreen from '../screens/GlassesListScreen';
 import SearchResultScreen from '../screens/SearchResultScreen';
 import SearchScreen from '../screens/SearchScreen';
 import ScanScreen from '../screens/ScanScreen';
+import RateScanScreen from '../screens/RateScanScreen';
+import RateInvoiceScreen from '../screens/RateInvoiceScreen';
 
 // Loaded on first open: the try-on pulls in three.js, R3F and the camera, none
 // of which the rest of the app needs at startup.
@@ -182,6 +184,18 @@ const RootStackNavigator: React.FC = () => {
               animation: 'slide_from_bottom',
               gestureEnabled: false,
             }}
+          />
+          {/* Rating a purchase needs the customer's token; guests are sent to
+              Login first and brought back (see features/rating). */}
+          <Stack.Screen
+            name="RateScan"
+            component={RateScanScreen}
+            options={{ headerShown: false, animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name="RateInvoice"
+            component={RateInvoiceScreen}
+            options={{ headerShown: false, animation: 'slide_from_right' }}
           />
         </>
       ) : (

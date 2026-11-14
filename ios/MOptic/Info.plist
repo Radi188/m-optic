@@ -22,6 +22,19 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- moptic://rate?code=… from the receipt rating web page.
+				     Must match MOBILE_APP_SCHEME on the server. -->
+				<string>moptic</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
@@ -34,7 +47,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>MOptic uses your camera to scan your face shape and recommend frames that suit you, to let you try on glasses virtually, and to take a profile photo when you choose to.</string>
+	<string>MOptic uses your camera to scan your face shape and recommend frames that suit you, to let you try on glasses virtually, to scan the QR code on your receipt so you can rate your purchase, and to take a profile photo when you choose to.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MOptic uses your location to show where you are on the store map so you can find the nearest MOptic branch.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

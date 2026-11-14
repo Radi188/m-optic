@@ -46,14 +46,23 @@ export function useCameraPermission() {
   return { state, request };
 }
 
+/** Overrides for screens other than the try-on (e.g. the receipt scanner). */
+export type PermissionGateCopy = {
+  title: string;
+  body: string;
+  deniedTitle: string;
+  deniedBody: string;
+};
+
 type Props = {
   state: Exclude<CameraPermission, 'granted'>;
   onAllow: () => void;
   onClose: () => void;
+  copy?: PermissionGateCopy;
 };
 
 /** Full-screen rationale / blocked card, on the dark try-on backdrop. */
-const PermissionGate: React.FC<Props> = ({ state, onAllow, onClose }) => {
+const PermissionGate: React.FC<Props> = ({ state, onAllow, onClose, copy }) => {
   const { t } = useTranslation();
 
   if (state === 'checking') {
@@ -71,10 +80,14 @@ const PermissionGate: React.FC<Props> = ({ state, onAllow, onClose }) => {
         <Ionicons name={blocked ? 'videocam-off-outline' : 'videocam-outline'} size={34} color={Colors.white} />
       </View>
       <AppText style={styles.title}>
-        {blocked ? t('TryOn.camera_denied_title') : t('TryOn.camera_title')}
+        {blocked
+          ? copy?.deniedTitle ?? t('TryOn.camera_denied_title')
+          : copy?.title ?? t('TryOn.camera_title')}
       </AppText>
       <AppText style={styles.body}>
-        {blocked ? t('TryOn.camera_denied_body') : t('TryOn.camera_body')}
+        {blocked
+          ? copy?.deniedBody ?? t('TryOn.camera_denied_body')
+          : copy?.body ?? t('TryOn.camera_body')}
       </AppText>
       <TouchableOpacity
         style={styles.primary}

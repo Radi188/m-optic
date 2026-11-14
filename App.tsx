@@ -1,8 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Linking,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import {
   NavigationContainer,
+  StackActions,
   createNavigationContainerRef,
 } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,7 +25,15 @@ import type { AppDispatch } from './src/store';
 import RootStackNavigator from './src/navigation/RootStackNavigator';
 import type { RootStackParamList } from './src/types/navigation';
 import { setUnauthorizedHandler } from './src/services/api';
-import { clearUser, selectUser } from './src/store/slices/authSlice';
+import {
+  clearUser,
+  selectIsAuthenticated,
+  selectUser,
+} from './src/store/slices/authSlice';
+import {
+  parseRatingDeepLink,
+  useRatingIntent,
+} from './src/features/rating/ratingIntent';
 import { Colors } from './src/theme';
 
 import {
@@ -113,6 +128,63 @@ const AppInner: React.FC = () => {
     };
   }, [dispatch]);
 
+  // ── Invoice rating: deep link + "log in, then come back" ───────────────────
+  // A pending intent (set by a `moptic://rate?code=…` link, or by a guest
+  // tapping Rate) is acted on as soon as it can be: signed in → open it;
+  // guest → send to Login once (after the splash), and open it after login.
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const isAuthenticatedRef = useRef(isAuthenticated);
+  isAuthenticatedRef.current = isAuthenticated;
+
+  const flushRatingIntent = useCallback(() => {
+    if (!navigationRef.isReady()) return;
+    const intents = useRatingIntent.getState();
+    if (!intents.pending) return;
+
+    if (isAuthenticatedRef.current) {
+      const intent = intents.take();
+      if (intent?.kind === 'code') {
+        // push, not navigate: a second link must not reuse a form that is
+        // already open for another invoice.
+        navigationRef.dispatch(
+          StackActions.push('RateInvoice', { code: intent.code }),
+        );
+      } else if (intent?.kind === 'scan') {
+        navigationRef.navigate('RateScan');
+      }
+      return;
+    }
+
+    if (intents.pending.loginShown) return;
+    const current = navigationRef.getCurrentRoute()?.name;
+    // The splash replaces itself with Main; Login has to go on top of that.
+    if (!current || current === 'Splash') return;
+    intents.markLoginShown();
+    if (current !== 'Login') navigationRef.navigate('Login');
+  }, []);
+
+  useEffect(() => {
+    const handleUrl = (url: string | null) => {
+      const code = parseRatingDeepLink(url);
+      if (!code) return;
+      useRatingIntent.getState().setPending({ kind: 'code', code });
+      flushRatingIntent();
+    };
+    Linking.getInitialURL()
+      .then(handleUrl)
+      .catch(() => {});
+    const sub = Linking.addEventListener('url', e => handleUrl(e.url));
+    return () => sub.remove();
+  }, [flushRatingIntent]);
+
+  // Signing in swaps the navigator to the authenticated stack; wait a tick
+  // for it, then open what the guest was trying to rate.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const timer = setTimeout(flushRatingIntent, 0);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated, flushRatingIntent]);
+
   // React Navigation 7 is not autocaptured by PostHog, so screen views are
   // sent from here. Only the route name goes out — params can carry whole
   // objects (an invoice, a product) that do not belong in analytics.
@@ -125,11 +197,16 @@ const AppInner: React.FC = () => {
     }
   };
 
+  const onNavigationChange = () => {
+    trackScreen();
+    flushRatingIntent();
+  };
+
   return (
     <NavigationContainer
       ref={navigationRef}
-      onReady={trackScreen}
-      onStateChange={trackScreen}
+      onReady={onNavigationChange}
+      onStateChange={onNavigationChange}
     >
       <StatusBar
         barStyle="dark-content"

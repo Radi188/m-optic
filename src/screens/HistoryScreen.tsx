@@ -23,6 +23,7 @@ import AppText from '../components/AppText';
 import CurrentPrescriptionCard from '../components/ui/Profile/CurrentPrescriptionCard';
 import HistorySkeleton from '../components/ui/Loading/HistoryLoadingScreen';
 import { formatPrice } from '../utils/formatPrice';
+import { useStartRating } from '../features/rating/useStartRating';
 
 type Segment = 'refractions' | 'invoices';
 
@@ -184,6 +185,7 @@ const HistoryScreen: React.FC = () => {
   useBlockScreenCapture(isAuthenticated && segment === 'invoices');
   const { history, isLoading, isRefreshing, error, refetch } =
     useHistory(isAuthenticated);
+  const startRating = useStartRating();
 
   const locale = i18n.language === 'km' ? 'km-KH' : 'en-GB';
 
@@ -230,6 +232,29 @@ const HistoryScreen: React.FC = () => {
           );
         })}
       </View>
+
+      {/* Rate a purchase from the QR on its receipt. */}
+      {isAuthenticated && segment === 'invoices' && (
+        <TouchableOpacity
+          style={styles.rateBanner}
+          onPress={startRating}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+        >
+          <View style={styles.rateBannerIcon}>
+            <Ionicons name="qr-code-outline" size={22} color={Colors.white} />
+          </View>
+          <View style={styles.rateBannerTextWrap}>
+            <AppText style={styles.rateBannerTitle}>
+              {t('Rating.entry_title')}
+            </AppText>
+            <AppText style={styles.rateBannerSubtitle}>
+              {t('Rating.entry_subtitle')}
+            </AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={Colors.gray400} />
+        </TouchableOpacity>
+      )}
     </View>
   );
 
@@ -383,6 +408,36 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
 
+  rateBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm + 4,
+    marginTop: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    backgroundColor: Colors.white,
+    ...Shadow.sm,
+  },
+  rateBannerIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rateBannerTextWrap: { flex: 1 },
+  rateBannerTitle: {
+    fontSize: FontSize.md,
+    fontWeight: '800',
+    color: Colors.black,
+  },
+  rateBannerSubtitle: {
+    marginTop: 2,
+    fontSize: FontSize.xs,
+    lineHeight: 17,
+    color: Colors.gray500,
+  },
   segmentBar: {
     flexDirection: 'row',
     backgroundColor: Colors.gray100,

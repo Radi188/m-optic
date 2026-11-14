@@ -41,12 +41,21 @@ class AppDelegate: ExpoAppDelegate {
   }
 
   /// Starts React Native in `window`. Called by `SceneDelegate`.
-  func startReactNative(in window: UIWindow) {
+  ///
+  /// With scenes, a URL that launched the app (e.g. `moptic://rate?code=…`)
+  /// arrives in the scene's connection options, not in `launchOptions`.
+  /// RCTLinkingManager's `getInitialURL` only reads `launchOptions[.url]`, so
+  /// it is copied there for `Linking.getInitialURL()` to see.
+  func startReactNative(in window: UIWindow, initialURL: URL? = nil) {
     self.window = window
+    var options = launchOptions ?? [:]
+    if let initialURL = initialURL, options[.url] == nil {
+      options[.url] = initialURL
+    }
     reactNativeFactory?.startReactNative(
       withModuleName: "MOptic",
       in: window,
-      launchOptions: launchOptions
+      launchOptions: options.isEmpty ? nil : options
     )
     ScreenGuard.shared.protect(window: window)
   }
@@ -75,7 +84,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
     self.window = window
-    appDelegate.startReactNative(in: window)
+    appDelegate.startReactNative(
+      in: window,
+      initialURL: connectionOptions.urlContexts.first?.url
+    )
+  }
+
+  /// A URL opened while the app is running (`moptic://rate?code=…`). Passed to
+  /// RCTLinkingManager, which emits it as a `Linking` 'url' event.
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    guard let url = URLContexts.first?.url else { return }
+    RCTLinkingManager.application(UIApplication.shared, open: url, options: [:])
   }
 }
 

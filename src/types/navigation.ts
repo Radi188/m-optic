@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { Invoice } from './history';
 import type { Product } from './glasses';
+import type { Rating, RatingScanResponse } from './rating';
 
 export type FrameShape =
   | 'round'
@@ -87,6 +88,19 @@ export type RootStackParamList = {
     productId: string;
     /** The colourway to start on; the first one with a 3D model otherwise. */
     variationId?: string;
+  };
+  /** Camera scanner for the QR printed on the receipt. Signed-in only. */
+  RateScan: undefined;
+  /**
+   * Rate one purchase. `code` is the raw QR text (or the deep link's `code`),
+   * sent to the server untouched.
+   */
+  RateInvoice: {
+    code: string;
+    /** The scanner's `POST /ratings/scan` answer, so the form opens at once. */
+    preloaded?: RatingScanResponse;
+    /** The scanner got `already_rated`: open the read-only view. */
+    alreadyRated?: { rating: Rating | null; message: string };
   };
   Scan: {
     /** Which experience to open directly — the screen has no mode picker. */

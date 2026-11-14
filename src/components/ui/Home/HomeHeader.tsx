@@ -11,6 +11,8 @@ import { useResponsive } from '../../../hook/useResponsive';
 import { selectUser } from '../../../store/slices/authSlice';
 import type { RootStackParamList } from '../../../types/navigation';
 import AppText from '../../AppText';
+import { useTranslation } from 'react-i18next';
+import { useStartRating } from '../../../features/rating/useStartRating';
 
 type HomeHeaderProps = {
   signinLabel: string;
@@ -36,6 +38,8 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({ signinLabel }) => {
   const user = useSelector(selectUser);
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
+  const startRating = useStartRating();
 
   return (
     <View
@@ -55,27 +59,41 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({ signinLabel }) => {
         <AppText style={styles.brandName}>M Optic</AppText>
       </View>
 
-      {user ? (
-        <View style={styles.avatarWrap}>
-          <AppText style={styles.avatarText}>
-            {user.name
-              .split(' ')
-              .map((w: string) => w[0])
-              .join('')
-              .toUpperCase()
-              .slice(0, 2)}
-          </AppText>
-        </View>
-      ) : (
+      <View style={styles.headerRight}>
+        {/* Rate a purchase from the receipt QR (guests log in first). */}
         <TouchableOpacity
-          style={styles.signInBtn}
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('Login')}
+          style={styles.iconBtn}
+          activeOpacity={0.8}
+          onPress={startRating}
+          accessibilityRole="button"
+          accessibilityLabel={t('Rating.entry_title')}
+          hitSlop={6}
         >
-          <Ionicons name="person-outline" size={14} color={Colors.white} />
-          <AppText style={styles.signInText}>{signinLabel}</AppText>
+          <Ionicons name="qr-code-outline" size={20} color={Colors.primary} />
         </TouchableOpacity>
-      )}
+
+        {user ? (
+          <View style={styles.avatarWrap}>
+            <AppText style={styles.avatarText}>
+              {user.name
+                .split(' ')
+                .map((w: string) => w[0])
+                .join('')
+                .toUpperCase()
+                .slice(0, 2)}
+            </AppText>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.signInBtn}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('Login')}
+          >
+            <Ionicons name="person-outline" size={14} color={Colors.white} />
+            <AppText style={styles.signInText}>{signinLabel}</AppText>
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 };
@@ -115,6 +133,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.primary,
     letterSpacing: 0.5,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarWrap: {
     width: 36,
