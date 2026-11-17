@@ -26,6 +26,21 @@ describe('parseRatingDeepLink', () => {
     expect(parseRatingDeepLink('MOPTIC://rate?code=abc')).toBe('abc');
   });
 
+  it('takes the receipt QR link itself (Universal Link / App Link) as the code', () => {
+    expect(parseRatingDeepLink(QR)).toBe(QR);
+    expect(parseRatingDeepLink(` ${QR}#top `)).toBe(QR);
+    const www = QR.replace('://', '://www.');
+    expect(parseRatingDeepLink(www)).toBe(www);
+  });
+
+  it('ignores https links on other hosts or paths', () => {
+    expect(parseRatingDeepLink('https://evil.com/rate/I26/abc')).toBeNull();
+    expect(parseRatingDeepLink('https://m-eyewear.com.evil.com/rate/I26/abc')).toBeNull();
+    expect(parseRatingDeepLink('https://m-eyewear.com/rate/')).toBeNull();
+    expect(parseRatingDeepLink('https://m-eyewear.com/products/1')).toBeNull();
+    expect(parseRatingDeepLink('http://m-eyewear.com/rate/I26/abc')).toBeNull();
+  });
+
   it('ignores other schemes, paths and empty codes', () => {
     expect(parseRatingDeepLink(null)).toBeNull();
     expect(parseRatingDeepLink('')).toBeNull();

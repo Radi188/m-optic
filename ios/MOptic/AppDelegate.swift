@@ -84,9 +84,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
     self.window = window
+    // A Universal Link (https://m-eyewear.com/rate/…) that launched the app
+    // comes as a browsing user activity rather than a URL context.
+    let universalLink = connectionOptions.userActivities
+      .first { $0.activityType == NSUserActivityTypeBrowsingWeb }?
+      .webpageURL
     appDelegate.startReactNative(
       in: window,
-      initialURL: connectionOptions.urlContexts.first?.url
+      initialURL: connectionOptions.urlContexts.first?.url ?? universalLink
     )
   }
 
@@ -95,6 +100,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     guard let url = URLContexts.first?.url else { return }
     RCTLinkingManager.application(UIApplication.shared, open: url, options: [:])
+  }
+
+  /// A Universal Link opened while the app is running. RCTLinkingManager emits
+  /// its `webpageURL` as a `Linking` 'url' event.
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    guard userActivity.activityType == NSUserActivityTypeBrowsingWeb else { return }
+    _ = RCTLinkingManager.application(
+      UIApplication.shared,
+      continue: userActivity,
+      restorationHandler: { _ in }
+    )
   }
 }
 

@@ -129,7 +129,8 @@ const AppInner: React.FC = () => {
   }, [dispatch]);
 
   // ── Invoice rating: deep link + "log in, then come back" ───────────────────
-  // A pending intent (set by a `moptic://rate?code=…` link, or by a guest
+  // A pending intent (set by a rating link — the receipt QR
+  // https://m-eyewear.com/rate/… or `moptic://rate?code=…` — or by a guest
   // tapping Rate) is acted on as soon as it can be: signed in → open it;
   // guest → send to Login once (after the splash), and open it after login.
   const isAuthenticated = useSelector(selectIsAuthenticated);

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Universal Links: https://m-eyewear.com/rate/… (the receipt QR) opens the
+	     app. Paths are set by the server's /.well-known/apple-app-site-association. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:m-eyewear.com</string>
+		<string>applinks:www.m-eyewear.com</string>
+	</array>
+</dict>
+</plist>

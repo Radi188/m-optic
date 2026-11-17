@@ -51,6 +51,17 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="moptic" android:host="rate" />
         </intent-filter>
+        <!-- App Links: the receipt QR itself (https://m-eyewear.com/rate/…).
+             Verified against the server's /.well-known/assetlinks.json. -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+            <data android:host="m-eyewear.com" />
+            <data android:host="www.m-eyewear.com" />
+            <data android:pathPrefix="/rate/" />
+        </intent-filter>
       </activity>
     </application>
 </manifest>

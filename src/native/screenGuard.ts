@@ -20,7 +20,17 @@
 //
 // Native side: Android sets/clears FLAG_SECURE; iOS moves the app's content
 // into a secure layer (captures come out black) and covers screen recordings.
+//
+// DEBUG BUILDS: the guard is OFF (see GUARD_ENABLED) so screenshots and screen
+// recordings work everywhere while developing. Release builds (__DEV__ false)
+// always enforce it. To test the guard itself in a debug build, set
+// ENFORCE_IN_DEV to true.
 import { NativeModules, Platform } from 'react-native';
+
+/** Flip to true to exercise the capture block in a debug build. */
+const ENFORCE_IN_DEV = false;
+/** Release builds always block priced screens; debug builds only on request. */
+const GUARD_ENABLED = !__DEV__ || ENFORCE_IN_DEV;
 
 type ScreenGuardNative = {
   allowCapture(): Promise<boolean>;
@@ -67,13 +77,15 @@ function warnOnce() {
 
 function sync(): void {
   if (!native) {
-    if (blocks > 0) warnOnce();
+    if (GUARD_ENABLED && blocks > 0) warnOnce();
     return;
   }
   // A call is already on its way; it re-runs this when it lands.
   if (inFlight) return;
 
-  const wantAllowed = blocks === 0;
+  // With the guard off, still sync once to "allowed" so a block left behind by
+  // a previous bundle (before a reload) is cleared.
+  const wantAllowed = !GUARD_ENABLED || blocks === 0;
   if (wantAllowed === appliedAllowed) return;
 
   inFlight = true;
@@ -98,6 +110,12 @@ function sync(): void {
 
 // Bring native in line with "nothing blocked yet" as soon as JS loads.
 sync();
+
+if (__DEV__ && !GUARD_ENABLED) {
+  console.log(
+    '[screenGuard] Debug build: screenshots and screen recording allowed on every screen.',
+  );
+}
 
 /**
  * Takes a capture block. Returns the release — call it exactly once.

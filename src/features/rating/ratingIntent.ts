@@ -4,14 +4,31 @@ import { create } from 'zustand';
 export const APP_SCHEME = 'moptic';
 
 /**
- * The code from the server's "Open M-Optic app" button:
- * `moptic://rate?code=<the full QR link, URL-encoded>`. Anything else → null.
+ * Hosts whose `/rate/…` links open the app (Universal Links / App Links). Must
+ * match the native associated domains and Android intent filter.
+ */
+const RATING_LINK_HOST = /^(?:www\.)?m-eyewear\.com$/i;
+
+/**
+ * The code a rating link carries. Either:
+ * - the receipt QR itself, `https://m-eyewear.com/rate/<invoice>/<token>`,
+ *   which is already the code the server expects, or
+ * - the server's "Open M-Optic app" button,
+ *   `moptic://rate?code=<the full QR link, URL-encoded>`.
+ * Anything else → null.
  *
  * Parsed by hand: React Native's URL polyfill has no working `searchParams`.
  */
 export function parseRatingDeepLink(url: string | null | undefined): string | null {
   if (!url) return null;
-  const match = /^([a-z][a-z0-9+.-]*):\/\/rate\/?(?:\?([^#]*))?/i.exec(url.trim());
+  const trimmed = url.trim();
+
+  const web = /^https:\/\/([^/?#]+)(\/rate\/[^?#]*[^/?#][^?#]*)/i.exec(trimmed);
+  if (web) {
+    return RATING_LINK_HOST.test(web[1]) ? trimmed.split('#')[0] : null;
+  }
+
+  const match = /^([a-z][a-z0-9+.-]*):\/\/rate\/?(?:\?([^#]*))?/i.exec(trimmed);
   if (!match || match[1].toLowerCase() !== APP_SCHEME || !match[2]) return null;
 
   for (const pair of match[2].split('&')) {
