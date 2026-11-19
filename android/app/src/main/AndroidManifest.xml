@@ -5,8 +5,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- FCM push notifications on Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Picking a profile photo from the gallery -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Google Play photo/video policy: no broad media read access on Android 13+.
+         The profile-photo gallery uses the system Photo Picker
+         (react-native-image-crop-picker → PickVisualMedia) and the try-on
+         "Save photo" is write-only, so neither needs these. tools:node="remove"
+         also strips them if any library manifest adds them back. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- expo-file-system / expo-media-library declare this up to API 32 and
          react-native-image-crop-picker up to 29, which the manifest merger cannot
@@ -16,6 +22,9 @@
         android:maxSdkVersion="32" tools:replace="android:maxSdkVersion" />
 
     <uses-feature android:name="android.hardware.camera" android:required="true" />
+    <!-- screenOrientation="portrait" implies this feature as required; don't
+         let it filter out landscape-only devices (tablets/Chromebooks) on Play. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 
     <application
       android:name=".MainApplication"
