@@ -71,6 +71,19 @@
             <data android:host="www.m-eyewear.com" />
             <data android:pathPrefix="/rate/" />
         </intent-filter>
+        <!-- App Links: product pages on the store site
+             (https://mopticstore.com/<en|km>/products/<slug>). Verified against
+             that site's /.well-known/assetlinks.json. -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+            <data android:host="mopticstore.com" />
+            <data android:host="www.mopticstore.com" />
+            <data android:pathPrefix="/en/products/" />
+            <data android:pathPrefix="/km/products/" />
+        </intent-filter>
       </activity>
     </application>
 </manifest>

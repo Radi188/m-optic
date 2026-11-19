@@ -34,6 +34,7 @@ import {
   parseRatingDeepLink,
   useRatingIntent,
 } from './src/features/rating/ratingIntent';
+import { parseProductDeepLink } from './src/features/deeplink/productLink';
 import { Colors } from './src/theme';
 
 import {
@@ -164,8 +165,29 @@ const AppInner: React.FC = () => {
     if (current !== 'Login') navigationRef.navigate('Login');
   }, []);
 
+  // ── Product links: https://mopticstore.com/<en|km>/products/<slug> ─────────
+  // No sign-in needed; held only until navigation is up and past the splash
+  // (which replaces itself with Main and would otherwise land on top).
+  const pendingProductSlug = useRef<string | null>(null);
+
+  const flushProductLink = useCallback(() => {
+    const slug = pendingProductSlug.current;
+    if (!slug || !navigationRef.isReady()) return;
+    const current = navigationRef.getCurrentRoute()?.name;
+    if (!current || current === 'Splash') return;
+    pendingProductSlug.current = null;
+    // push, not navigate: a second link opens its own page.
+    navigationRef.dispatch(StackActions.push('GlassDetail', { slug }));
+  }, []);
+
   useEffect(() => {
     const handleUrl = (url: string | null) => {
+      const slug = parseProductDeepLink(url);
+      if (slug) {
+        pendingProductSlug.current = slug;
+        flushProductLink();
+        return;
+      }
       const code = parseRatingDeepLink(url);
       if (!code) return;
       useRatingIntent.getState().setPending({ kind: 'code', code });
@@ -176,7 +198,7 @@ const AppInner: React.FC = () => {
       .catch(() => {});
     const sub = Linking.addEventListener('url', e => handleUrl(e.url));
     return () => sub.remove();
-  }, [flushRatingIntent]);
+  }, [flushRatingIntent, flushProductLink]);
 
   // Signing in swaps the navigator to the authenticated stack; wait a tick
   // for it, then open what the guest was trying to rate.
@@ -201,6 +223,7 @@ const AppInner: React.FC = () => {
   const onNavigationChange = () => {
     trackScreen();
     flushRatingIntent();
+    flushProductLink();
   };
 
   return (

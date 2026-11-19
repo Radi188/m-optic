@@ -8,6 +8,9 @@
 	<array>
 		<string>applinks:m-eyewear.com</string>
 		<string>applinks:www.m-eyewear.com</string>
+		<!-- Product pages: https://mopticstore.com/<en|km>/products/<slug> -->
+		<string>applinks:mopticstore.com</string>
+		<string>applinks:www.mopticstore.com</string>
 	</array>
 </dict>
 </plist>

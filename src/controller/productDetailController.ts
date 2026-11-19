@@ -46,27 +46,38 @@ const emptyProductList = (filters: ProductListFilters): ProductListResponse => (
   },
 });
 
+// Normalises the envelope so every caller sees one shape. See ProductResponse
+// for the two layouts this has to cope with.
+function unwrapDetail(body: ProductResponse | undefined): ProductDetail {
+  const inner = body?.data as ProductDetail | Product | undefined;
+
+  if (inner && 'product' in inner) {
+    return {
+      product: inner.product,
+      related: inner.related ?? [],
+      telegram_inquiry_link: inner.telegram_inquiry_link ?? '',
+    };
+  }
+
+  return {
+    product: inner as Product,
+    related: body?.related ?? [],
+    telegram_inquiry_link: body?.telegram_inquiry_link ?? '',
+  };
+}
+
 export const productController = {
-  // Normalises the envelope here so every caller sees one shape. See
-  // ProductResponse for the two layouts this has to cope with.
   async getProductDetail(id: number | string): Promise<ProductDetail> {
     const response = await api.get<ProductResponse>(`/products/${id}`);
-    const body = response.data;
-    const inner = body?.data as ProductDetail | Product | undefined;
+    return unwrapDetail(response.data);
+  },
 
-    if (inner && 'product' in inner) {
-      return {
-        product: inner.product,
-        related: inner.related ?? [],
-        telegram_inquiry_link: inner.telegram_inquiry_link ?? '',
-      };
-    }
-
-    return {
-      product: inner as Product,
-      related: body?.related ?? [],
-      telegram_inquiry_link: body?.telegram_inquiry_link ?? '',
-    };
+  /** Same as getProductDetail, by the slug in a store link (/products/<slug>). */
+  async getProductDetailBySlug(slug: string): Promise<ProductDetail> {
+    const response = await api.get<ProductResponse>(
+      `/products/slug/${encodeURIComponent(slug)}`,
+    );
+    return unwrapDetail(response.data);
   },
 
   async getProducts(filters: ProductListFilters = {}): Promise<ProductListResponse> {

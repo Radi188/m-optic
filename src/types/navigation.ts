@@ -50,7 +50,8 @@ export type RootStackParamList = {
   /** Pass `{ screen: 'Glass' }` etc. to land on a specific tab. */
   Main: NavigatorScreenParams<BottomTabParamList> | undefined;
   Favorites: undefined;
-  GlassDetail: { id: string };
+  /** `slug` when opened from a store link (mopticstore.com/…/products/<slug>). */
+  GlassDetail: { id: string; slug?: undefined } | { slug: string; id?: undefined };
   ProductImageView: {
     /** Gallery for the colourway open when the viewer was launched. */
     images: string[];

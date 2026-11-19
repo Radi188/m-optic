@@ -167,7 +167,19 @@ const GlassDetailScreen: React.FC = () => {
   const navigation = useNavigation<NavProps>();
   const route = useRoute<RouteProps>();
   const insets = useSafeAreaInsets();
-  const { id } = route.params;
+  const { id: routeId, slug } = route.params;
+
+  const {
+    product,
+    related,
+    loading,
+    isRefreshing,
+    error,
+    refetch,
+    refresh,
+  } = useProductDetail(routeId, slug);
+  // A store link only carries the slug; the id comes with the product.
+  const id = routeId ?? (product ? String(product.id) : '');
 
   const [viewerMode, setViewerMode] = useState<ViewMode | null>(null);
   // The page shows the price, so it blocks capture — but the AR try-on and
@@ -184,16 +196,6 @@ const GlassDetailScreen: React.FC = () => {
     setViewerMode(mode);
   };
   const closeViewer = () => setViewerMode(null);
-
-  const {
-    product,
-    related,
-    loading,
-    isRefreshing,
-    error,
-    refetch,
-    refresh,
-  } = useProductDetail(id);
 
   const { t } = useTranslation();
 
